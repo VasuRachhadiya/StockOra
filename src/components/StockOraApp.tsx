@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { Menu, PlusCircle, RefreshCw } from "lucide-react";
+import { Menu, PlusCircle, RefreshCw, X } from "lucide-react";
 import type {
   StockFilters,
   StockRecord,
@@ -62,6 +62,7 @@ export function StockOraApp() {
   );
   const [deleteRecord, setDeleteRecord] =
     useState<StockRecordWithSerial | null>(null);
+  const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
   const [legalOpen, setLegalOpen] = useState<boolean>(false);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -309,11 +310,7 @@ export function StockOraApp() {
     filters.sort !== "default";
 
   const pageTitle =
-    activeTab === "dashboard"
-      ? "Dashboard Overview"
-      : activeTab === "records"
-        ? "Stock Records"
-        : "Add New Stock Record";
+    activeTab === "dashboard" ? "Dashboard Overview" : "Stock Records";
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
@@ -360,16 +357,14 @@ export function StockOraApp() {
               />
               <span className="hidden sm:inline">Refresh</span>
             </button>
-            {activeTab !== "add" && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("add")}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
-              >
-                <PlusCircle className="h-4 w-4" />
-                <span>Add Record</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setAddModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+            >
+              <PlusCircle className="h-4 w-4" />
+              <span>Add New Record</span>
+            </button>
           </div>
         </header>
 
@@ -387,14 +382,6 @@ export function StockOraApp() {
           {activeTab === "dashboard" && (
             <div className="space-y-6">
               <DashboardStatsCards stats={stats} loading={loading} />
-
-              <div className="no-print">
-                <StockRecordForm
-                  nextSrNo={records.length + 1}
-                  onSubmit={handleCreateRecord}
-                  compact
-                />
-              </div>
 
               <div className="space-y-4">
                 <StockFiltersBar
@@ -416,7 +403,6 @@ export function StockOraApp() {
                   onView={setViewRecord}
                   onEdit={setEditRecord}
                   onDelete={setDeleteRecord}
-                  onAddNew={() => setActiveTab("add")}
                 />
               </div>
             </div>
@@ -443,22 +429,40 @@ export function StockOraApp() {
                 onView={setViewRecord}
                 onEdit={setEditRecord}
                 onDelete={setDeleteRecord}
-                onAddNew={() => setActiveTab("add")}
-              />
-            </div>
-          )}
-
-          {activeTab === "add" && (
-            <div className="mx-auto max-w-3xl space-y-6">
-              <StockRecordForm
-                nextSrNo={records.length + 1}
-                onSubmit={handleCreateRecord}
               />
             </div>
           )}
         </main>
       </div>
 
+      {addModalOpen && (
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add New Stock Record"
+        >
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl">
+            <button
+              type="button"
+              onClick={() => setAddModalOpen(false)}
+              className="absolute right-4 top-4 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Close add record modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <StockRecordForm
+              nextSrNo={records.length + 1}
+              submitLabel="Save Record"
+              onSubmit={async (data) => {
+                const ok = await handleCreateRecord(data);
+                if (ok) setAddModalOpen(false);
+                return ok;
+              }}
+            />
+          </div>
+        </div>
+      )}
       <ViewRecordModal
         record={viewRecord}
         onClose={() => setViewRecord(null)}

@@ -23,7 +23,6 @@ interface StockTableProps {
   onView: (record: StockRecordWithSerial) => void;
   onEdit: (record: StockRecordWithSerial) => void;
   onDelete: (record: StockRecordWithSerial) => void;
-  onAddNew?: () => void;
 }
 
 export function StockTable({
@@ -33,7 +32,6 @@ export function StockTable({
   onView,
   onEdit,
   onDelete,
-  onAddNew,
 }: StockTableProps) {
   const [pageSize, setPageSize] = useState<number>(10);
   const [page, setPage] = useState<number>(1);
@@ -89,17 +87,8 @@ export function StockTable({
         <p className="mt-1 max-w-sm text-xs text-slate-500">
           {hasActiveFilters
             ? "Try adjusting your search query or clearing active filters."
-            : "Add your first stock entry to begin tracking company inventory, weights, and quantities."}
+            : "Click Add New Record to begin tracking company inventory, weights, and quantities."}
         </p>
-        {!hasActiveFilters && onAddNew && (
-          <button
-            type="button"
-            onClick={onAddNew}
-            className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-          >
-            Add First Record
-          </button>
-        )}
       </div>
     );
   }

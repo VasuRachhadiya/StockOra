@@ -3,13 +3,12 @@
 import {
   LayoutDashboard,
   TableProperties,
-  PlusCircle,
   Boxes,
   X,
   ShieldCheck,
 } from "lucide-react";
 
-export type NavTab = "dashboard" | "records" | "add";
+export type NavTab = "dashboard" | "records";
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -41,7 +40,6 @@ export function Sidebar({
       icon: TableProperties,
       badge: totalRecords,
     },
-    { id: "add", label: "Add New Record", icon: PlusCircle },
   ];
 
   const handleNav = (id: NavTab) => {
