@@ -6,6 +6,7 @@ import {
   PlusCircle,
   Boxes,
   X,
+  ShieldCheck,
 } from "lucide-react";
 
 export type NavTab = "dashboard" | "records" | "add";
@@ -16,6 +17,7 @@ interface SidebarProps {
   totalRecords: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  onOpenLegal: () => void;
 }
 
 export function Sidebar({
@@ -24,6 +26,7 @@ export function Sidebar({
   totalRecords,
   mobileOpen,
   onCloseMobile,
+  onOpenLegal,
 }: SidebarProps) {
   const navItems: Array<{
     id: NavTab;
@@ -126,7 +129,7 @@ export function Sidebar({
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-4">
+        <div className="space-y-2.5 border-t border-slate-200 p-4">
           <div className="rounded-lg bg-slate-50 p-3">
             <p className="text-xs font-semibold text-slate-700">
               Auto-Sequential Sr. No.
@@ -136,6 +139,17 @@ export function Sidebar({
               delete with zero gaps.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              onOpenLegal();
+              onCloseMobile();
+            }}
+            className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+          >
+            <ShieldCheck className="h-4 w-4 text-blue-600" />
+            <span>Legal, Privacy &amp; License</span>
+          </button>
         </div>
       </aside>
     </>

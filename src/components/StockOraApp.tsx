@@ -24,6 +24,7 @@ import {
   EditRecordModal,
   ViewRecordModal,
 } from "@/components/RecordModals";
+import { LegalModal } from "@/components/LegalModal";
 import {
   ToastContainer,
   type ToastMessage,
@@ -53,6 +54,7 @@ export function StockOraApp() {
   );
   const [deleteRecord, setDeleteRecord] =
     useState<StockRecordWithSerial | null>(null);
+  const [legalOpen, setLegalOpen] = useState<boolean>(false);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -277,6 +279,7 @@ export function StockOraApp() {
         totalRecords={records.length}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
+        onOpenLegal={() => setLegalOpen(true)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -427,6 +430,7 @@ export function StockOraApp() {
         onClose={() => setDeleteRecord(null)}
         onConfirm={handleDeleteRecord}
       />
+      <LegalModal open={legalOpen} onClose={() => setLegalOpen(false)} />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

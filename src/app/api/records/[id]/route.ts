@@ -10,9 +10,18 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!UUID_REGEX.test(id)) {
+      return NextResponse.json(
+        { error: "Invalid stock record ID format." },
+        { status: 400 }
+      );
+    }
     const record = await getStockRecordById(id);
 
     if (!record) {
@@ -35,6 +44,12 @@ export async function GET(_request: Request, context: RouteContext) {
 export async function PUT(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!UUID_REGEX.test(id)) {
+      return NextResponse.json(
+        { error: "Invalid stock record ID format." },
+        { status: 400 }
+      );
+    }
     const body = await request.json().catch(() => null);
     const validation = validateStockInput(body);
 
@@ -69,6 +84,12 @@ export async function PUT(request: Request, context: RouteContext) {
 export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!UUID_REGEX.test(id)) {
+      return NextResponse.json(
+        { error: "Invalid stock record ID format." },
+        { status: 400 }
+      );
+    }
     const deleted = await deleteStockRecord(id);
 
     if (!deleted) {

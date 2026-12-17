@@ -16,7 +16,11 @@ function toExportRows(records: StockRecordWithSerial[]) {
 }
 
 function escapeCsvCell(value: string | number): string {
-  const str = String(value ?? "");
+  let str = String(value ?? "");
+  // Prevent OWASP CSV/Formula Injection when opened in Excel or Google Sheets
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
