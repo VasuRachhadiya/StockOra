@@ -14,6 +14,12 @@ import {
   getTodayIsoDate,
 } from "@/lib/stock-utils";
 import { exportToCsv, exportToExcel } from "@/lib/export-utils";
+import {
+  clientCreateRecord,
+  clientDeleteRecord,
+  clientListRecords,
+  clientUpdateRecord,
+} from "@/lib/client-storage";
 import { Sidebar, type NavTab } from "@/components/Sidebar";
 import { DashboardStatsCards } from "@/components/DashboardStatsCards";
 import { StockRecordForm } from "@/components/StockRecordForm";
@@ -29,6 +35,8 @@ import {
   ToastContainer,
   type ToastMessage,
 } from "@/components/ToastContainer";
+
+const IS_STATIC_MODE = process.env.NEXT_PUBLIC_STATIC_MODE === "true";
 
 const INITIAL_FILTERS: StockFilters = {
   search: "",
@@ -76,12 +84,17 @@ export function StockOraApp() {
   const fetchRecords = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/records", { cache: "no-store" });
-      if (!res.ok) {
-        throw new Error("Failed to load stock records.");
+      if (IS_STATIC_MODE) {
+        const localRecords = await clientListRecords();
+        setRecords(localRecords);
+      } else {
+        const res = await fetch("/api/records", { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error("Failed to load stock records.");
+        }
+        const data = (await res.json()) as { records: StockRecord[] };
+        setRecords(data.records ?? []);
       }
-      const data = (await res.json()) as { records: StockRecord[] };
-      setRecords(data.records ?? []);
     } catch (err) {
       pushToast(
         "error",
@@ -97,13 +110,20 @@ export function StockOraApp() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/records", { cache: "no-store" });
-        if (!res.ok) {
-          throw new Error("Failed to load stock records.");
-        }
-        const data = (await res.json()) as { records: StockRecord[] };
-        if (!cancelled) {
-          setRecords(data.records ?? []);
+        if (IS_STATIC_MODE) {
+          const localRecords = await clientListRecords();
+          if (!cancelled) {
+            setRecords(localRecords);
+          }
+        } else {
+          const res = await fetch("/api/records", { cache: "no-store" });
+          if (!res.ok) {
+            throw new Error("Failed to load stock records.");
+          }
+          const data = (await res.json()) as { records: StockRecord[] };
+          if (!cancelled) {
+            setRecords(data.records ?? []);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -128,33 +148,39 @@ export function StockOraApp() {
     input: StockRecordInput
   ): Promise<boolean> => {
     try {
-      const res = await fetch("/api/records", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      });
-      const data = (await res.json()) as {
-        record?: StockRecord;
-        error?: string;
-      };
-      if (!res.ok || !data.record) {
-        pushToast(
-          "error",
-          "Failed to add record",
-          data.error ?? "Please check your inputs."
-        );
-        return false;
+      let created: StockRecord | undefined;
+      if (IS_STATIC_MODE) {
+        created = await clientCreateRecord(input);
+      } else {
+        const res = await fetch("/api/records", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        const data = (await res.json()) as {
+          record?: StockRecord;
+          error?: string;
+        };
+        if (!res.ok || !data.record) {
+          pushToast(
+            "error",
+            "Failed to add record",
+            data.error ?? "Please check your inputs."
+          );
+          return false;
+        }
+        created = data.record;
       }
 
-      setRecords((prev) => [...prev, data.record!]);
+      setRecords((prev) => [...prev, created!]);
       pushToast(
         "success",
         "Stock record added",
-        `${data.record.companyName} — ${data.record.productName} (${data.record.sizeName})`
+        `${created.companyName} — ${created.productName} (${created.sizeName})`
       );
       return true;
     } catch {
-      pushToast("error", "Network error", "Could not save stock record.");
+      pushToast("error", "Storage error", "Could not save stock record.");
       return false;
     }
   };
@@ -164,52 +190,70 @@ export function StockOraApp() {
     input: StockRecordInput
   ): Promise<boolean> => {
     try {
-      const res = await fetch(`/api/records/${encodeURIComponent(id)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      });
-      const data = (await res.json()) as {
-        record?: StockRecord;
-        error?: string;
-      };
-      if (!res.ok || !data.record) {
-        pushToast(
-          "error",
-          "Failed to update record",
-          data.error ?? "Please check your inputs."
-        );
-        return false;
+      let updated: StockRecord | null | undefined;
+      if (IS_STATIC_MODE) {
+        updated = await clientUpdateRecord(id, input);
+        if (!updated) {
+          pushToast("error", "Failed to update record", "Record not found.");
+          return false;
+        }
+      } else {
+        const res = await fetch(`/api/records/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        const data = (await res.json()) as {
+          record?: StockRecord;
+          error?: string;
+        };
+        if (!res.ok || !data.record) {
+          pushToast(
+            "error",
+            "Failed to update record",
+            data.error ?? "Please check your inputs."
+          );
+          return false;
+        }
+        updated = data.record;
       }
 
       setRecords((prev) =>
-        prev.map((r) => (r.id === id ? data.record! : r))
+        prev.map((r) => (r.id === id ? updated! : r))
       );
       pushToast(
         "success",
         "Stock record updated",
-        `${data.record.companyName} — ${data.record.productName} (${data.record.sizeName})`
+        `${updated.companyName} — ${updated.productName} (${updated.sizeName})`
       );
       return true;
     } catch {
-      pushToast("error", "Network error", "Could not update stock record.");
+      pushToast("error", "Storage error", "Could not update stock record.");
       return false;
     }
   };
 
   const handleDeleteRecord = async (id: string): Promise<boolean> => {
     try {
-      const res = await fetch(`/api/records/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      const data = (await res.json()) as { deleted?: boolean; error?: string };
-      if (!res.ok || !data.deleted) {
-        pushToast(
-          "error",
-          "Failed to delete record",
-          data.error ?? "Record could not be deleted."
-        );
-        return false;
+      if (IS_STATIC_MODE) {
+        const deleted = await clientDeleteRecord(id);
+        if (!deleted) {
+          pushToast("error", "Failed to delete record", "Record not found.");
+          return false;
+        }
+      } else {
+        const res = await fetch(`/api/records/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+        const data = (await res.json()) as { deleted?: boolean; error?: string };
+        if (!res.ok || !data.deleted) {
+          pushToast(
+            "error",
+            "Failed to delete record",
+            data.error ?? "Record could not be deleted."
+          );
+          return false;
+        }
       }
 
       setRecords((prev) => prev.filter((r) => r.id !== id));
@@ -220,7 +264,7 @@ export function StockOraApp() {
       );
       return true;
     } catch {
-      pushToast("error", "Network error", "Could not delete stock record.");
+      pushToast("error", "Storage error", "Could not delete stock record.");
       return false;
     }
   };
